@@ -101,7 +101,10 @@ def _sync_current_port_locked(settings: Settings) -> bool:
             username=qbit_settings.username,
             password=qbit_settings.password,
         )
-        port = int(qbit.client.application.preferences["listen_port"])
+        listen_port = qbit.client.application.preferences["listen_port"]
+        if not isinstance(listen_port, (int, str)):
+            raise ValueError("qBittorrent returned an invalid listening port")
+        port = int(listen_port)
         return sync_port(port, settings.gluetun)
     except Exception:
         logger.warning(

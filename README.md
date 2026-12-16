@@ -87,9 +87,46 @@ docker compose up -d
 | TZ                   | Timezone of the schedule, like `America/Toronto`, default UTC in Docker          |
 | REQUEST_TIMEOUT      | configurable http api timeout for slow network/busy websites                     |
 | GLUETUN_URL          | Gluetun control API URL, default `http://gluetun:8000`                            |
-| GLUETUN_API_KEY      | Gluetun API key; enables the optional Gluetun integration                         |
-| GLUETUN_FIXED_PORTS  | Comma-separated list of fixed ports to preserve, e.g. `8080,6881`                |
-| GLUETUN_SYNC_INTERVAL| Seconds between periodic firewall checks, default 900; `0` disables these checks |
+| GLUETUN_API_KEY      | API key that enables Gluetun firewall synchronization                            |
+| GLUETUN_FIXED_PORTS  | Required with Gluetun enabled. Comma-separated fixed ports to keep open           |
+| GLUETUN_SYNC_INTERVAL | Seconds between daemon firewall syncs, default `900`. Set `0` to disable them  |
+
+### Gluetun Setup
+
+When qBittorrent runs behind Gluetun, ws-ephemeral can open the Windscribe
+ephemeral port in Gluetun's firewall after updating qBittorrent's listening port.
+
+1. Use a Gluetun version whose control server supports `PUT /v1/portforward`.
+   Add this role to Gluetun's auth configuration, mount the file at
+   `/gluetun/auth/config.toml`, and restart Gluetun. See the
+   [Gluetun control server docs](https://github.com/qdm12/gluetun-wiki/blob/main/setup/advanced/control-server.md#authentication).
+
+   ```toml
+   [[roles]]
+   name = "ws-ephemeral"
+   routes = ["PUT /v1/portforward"]
+   auth = "apikey"
+   apikey = "replace-with-your-gluetun-api-key"
+   ```
+
+2. Configure the `QBIT_*` settings so ws-ephemeral can reach qBittorrent's Web UI,
+   and set the following variables on ws-ephemeral. The default URL assumes
+   ws-ephemeral can reach the `gluetun` service on a shared Docker network.
+
+   ```dotenv
+   GLUETUN_URL=http://gluetun:8000
+   GLUETUN_API_KEY=replace-with-your-gluetun-api-key
+   GLUETUN_FIXED_PORTS=8080,6881
+   ```
+
+Each sync replaces Gluetun's forwarded port list with the current qBittorrent
+listening port and the ports in `GLUETUN_FIXED_PORTS`. Replace the example ports
+with every fixed port you want to keep in that list.
+
+The `run` command syncs Gluetun during port rotation and exits with a nonzero
+status if the sync fails. The `daemon` also reapplies the current qBittorrent
+port every 900 seconds to restore the firewall rules after a Gluetun restart.
+Set `GLUETUN_SYNC_INTERVAL=0` to keep syncs during rotations only.
 
 ## Usage
 
@@ -143,8 +180,9 @@ uv run prek run --all-files      # run all pre-commit hooks on every file
 ```
 
 The code lives in `src/ws_ephemeral`: `cli.py` (typer commands), `job.py` (one
-port rotation), `scheduler.py` (APScheduler), `windscribe.py` (the API client) and
-`qbit.py`. CI runs the same checks as the hooks.
+port rotation), `scheduler.py` (APScheduler), `windscribe.py` (the API client),
+`qbit.py` and `gluetun.py` (firewall synchronization). CI runs the same checks as
+the hooks.
 
 ## Unraid Setup
 
@@ -169,7 +207,7 @@ or concerns, please open an issue here.
   - [ ] Random job time for cron job #15
 - [ ] Allow to run custom script (for now Bash script only) #12
 - [ ] Support for deluge
-- [ ] Gluetun support [#2392](https://github.com/qdm12/gluetun/pull/2392)
+- [x] [Gluetun support](#gluetun-setup)
 
 ## License
 

@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [4.1.0] - 2026-12-15
+
+### 🚀 Features
+
+- Add optional Gluetun firewall synchronization for the Windscribe ephemeral port after qBittorrent updates its listening port. Each sync preserves the ports listed in `GLUETUN_FIXED_PORTS`. ([#28](https://github.com/dhruvinsh/ws-ephemeral/pull/28), [@Tomsterr](https://github.com/Tomsterr))
+- In daemon mode, reapply the current qBittorrent port every 15 minutes by default to restore firewall rules after a Gluetun restart. Set `GLUETUN_SYNC_INTERVAL=0` to disable periodic syncs.
+
+### 📚 Documentation
+
+- Document Gluetun API authentication, the required qBittorrent settings, and the firewall port list. [Gluetun setup](https://github.com/dhruvinsh/ws-ephemeral/blob/v4.1.0/README.md#gluetun-setup)
+
 ## [4.0.0] - 2026-10-24
 
 ### ⚠️ Deprecations
